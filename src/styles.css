@@ -44,80 +44,10 @@ button {
 }
 
 .app-shell {
-  height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(320px, 400px) 1fr;
-  gap: 24px;
-  padding: 24px;
-  overflow: hidden;
-}
-
-.control-card,
-.stage-panel {
-  border: 1px solid var(--panel-border);
-  background: var(--panel);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--panel-shadow);
-}
-
-.control-card {
-  border-radius: 28px;
-  min-height: 0;
-  overflow: hidden;
   position: relative;
-}
-
-.control-card::before,
-.control-card::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 34px;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.control-card::before {
-  top: 0;
-  background: linear-gradient(180deg, rgba(247, 243, 237, 0.98), rgba(247, 243, 237, 0));
-}
-
-.control-card::after {
-  bottom: 0;
-  background: linear-gradient(0deg, rgba(247, 243, 237, 0.98), rgba(247, 243, 237, 0));
-}
-
-.control-scroll {
-  height: 100%;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(23, 32, 50, 0.18) transparent;
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0,
-    #000 26px,
-    #000 calc(100% - 26px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0,
-    #000 26px,
-    #000 calc(100% - 26px),
-    transparent 100%
-  );
-}
-
-.panel-header,
-.stage-header {
-  display: grid;
-  gap: 8px;
+  height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .eyebrow {
@@ -154,20 +84,159 @@ h2 {
   font-size: 0.95rem;
 }
 
-.panel-section {
+.app-background-glow,
+.app-background-grid,
+.app-background-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app-background-glow {
+  background:
+    radial-gradient(circle at 14% 14%, rgba(255, 255, 255, 0.48), transparent 24%),
+    radial-gradient(circle at 84% 12%, rgba(255, 255, 255, 0.24), transparent 20%),
+    radial-gradient(circle at 50% 76%, rgba(22, 32, 50, 0.18), transparent 38%);
+}
+
+.app-background-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.16),
+    rgba(0, 0, 0, 0.48) 18%,
+    rgba(0, 0, 0, 0.52) 82%,
+    rgba(0, 0, 0, 0.18)
+  );
+  opacity: 0.9;
+}
+
+.app-background-vignette {
+  background:
+    radial-gradient(circle at center, transparent 48%, rgba(12, 18, 30, 0.08) 100%),
+    linear-gradient(180deg, rgba(7, 11, 18, 0.06), rgba(7, 11, 18, 0.16));
+}
+
+.app-logo {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 5;
+  color: #f8fafc;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 10px 24px rgba(10, 16, 26, 0.28);
+  pointer-events: none;
+}
+
+.overlay-layer {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.overlay-left {
+  top: 60px;
+  left: 24px;
+  bottom: 18px;
+  width: min(290px, calc(100vw - 48px));
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.overlay-left-scroll {
+  height: 100%;
   display: grid;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(31, 38, 52, 0.08);
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 30px 2px 30px 0;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 1) 34px,
+    rgba(0, 0, 0, 1) calc(100% - 34px),
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 1) 34px,
+    rgba(0, 0, 0, 1) calc(100% - 34px),
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-mode: alpha;
+}
+
+.overlay-left-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.overlay-bottom {
+  left: 50%;
+  bottom: 24px;
+  width: auto;
+  max-width: calc(100vw - 48px);
+  transform: translateX(-50%);
+}
+
+.floating-card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  pointer-events: auto;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(247, 243, 237, 0.56)),
+    rgba(255, 253, 248, 0.62);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.54);
+}
+
+.floating-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), transparent 42%);
+  pointer-events: none;
+}
+
+.card-meta {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.control-group {
+  display: grid;
+  gap: 10px;
+}
+
+.control-group + .control-group {
+  padding-top: 14px;
+  border-top: 1px solid rgba(31, 38, 52, 0.08);
 }
 
 .upload-field {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   font-weight: 600;
   justify-items: center;
+  font-size: 0.92rem;
 }
 
 .upload-field input[type="file"] {
@@ -176,17 +245,18 @@ h2 {
   display: block;
   border: 1px dashed rgba(31, 38, 52, 0.16);
   background: rgba(255, 255, 255, 0.7);
-  border-radius: 16px;
-  padding: 12px;
+  border-radius: 14px;
+  padding: 10px;
   color: var(--text-muted);
   overflow: hidden;
+  font-size: 0.86rem;
 }
 
 .upload-field input[type="file"]::file-selector-button {
-  margin-right: 12px;
+  margin-right: 10px;
   border: 0;
-  border-radius: 12px;
-  padding: 10px 14px;
+  border-radius: 10px;
+  padding: 8px 12px;
   background: rgba(23, 32, 50, 0.08);
   color: #172032;
   font-weight: 600;
@@ -206,13 +276,14 @@ h2 {
 
 .secondary-button {
   width: 100%;
-  min-height: 48px;
-  border-radius: 16px;
+  min-height: 42px;
+  border-radius: 14px;
   background: linear-gradient(135deg, #202942 0%, #0e1524 100%);
   color: #f8fafc;
   font-weight: 600;
   box-shadow: 0 18px 38px rgba(12, 18, 30, 0.18);
   justify-self: center;
+  font-size: 0.92rem;
 }
 
 .secondary-button:disabled {
@@ -224,7 +295,7 @@ h2 {
   padding: 0;
   background: none;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
 }
 
 .section-title-row {
@@ -236,25 +307,26 @@ h2 {
 .device-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .chip {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   align-content: start;
   text-align: left;
   width: 100%;
-  padding: 12px 14px;
-  min-height: 76px;
-  border-radius: 18px;
+  padding: 10px 12px;
+  min-height: 62px;
+  border-radius: 15px;
   background: rgba(247, 244, 239, 0.92);
   border: 1px solid rgba(31, 38, 52, 0.08);
+  font-size: 0.92rem;
 }
 
 .chip span {
   color: var(--text-muted);
-  font-size: 0.86rem;
+  font-size: 0.78rem;
 }
 
 .chip-active {
@@ -266,15 +338,16 @@ h2 {
 .segmented-control {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .segment {
-  min-height: 42px;
-  border-radius: 14px;
+  min-height: 38px;
+  border-radius: 12px;
   background: rgba(248, 245, 240, 0.86);
   color: var(--text-muted);
   text-transform: capitalize;
+  font-size: 0.86rem;
 }
 
 .segment-active {
@@ -284,15 +357,15 @@ h2 {
 
 .range-field {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .range-field span {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  font-size: 0.92rem;
+  gap: 12px;
+  font-size: 0.84rem;
 }
 
 .range-field em {
@@ -303,25 +376,25 @@ h2 {
 .range-field input[type="range"] {
   appearance: none;
   width: 100%;
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(31, 94, 255, 0.38), rgba(31, 94, 255, 0.08));
 }
 
 .range-field input[type="range"]::-webkit-slider-thumb {
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #172032;
-  border: 3px solid #fff;
+  border: 2px solid #fff;
   box-shadow: 0 5px 12px rgba(22, 32, 50, 0.15);
 }
 
 .range-field input[type="range"]::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border: 3px solid #fff;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
   border-radius: 50%;
   background: #172032;
   box-shadow: 0 5px 12px rgba(22, 32, 50, 0.15);
@@ -330,48 +403,36 @@ h2 {
 .color-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .color-field {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   font-weight: 600;
+  font-size: 0.84rem;
 }
 
 .color-field input[type="color"] {
   width: 100%;
-  min-height: 52px;
+  min-height: 42px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 12px;
   background: transparent;
 }
 
-.stage-panel {
-  border-radius: 32px;
-  padding: 24px;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 20px;
-  min-height: 0;
-  overflow: hidden;
-}
-
 .stage-shell {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 
 .stage-viewport {
-  position: relative;
-  width: 100%;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 24px;
   overflow: hidden;
 }
 
@@ -391,29 +452,10 @@ h2 {
   flex: 0 0 auto;
 }
 
-.artboard {
+.stage-artboard {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   will-change: transform;
-}
-
-.artboard-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.55), transparent 22%),
-    radial-gradient(circle at 82% 14%, rgba(255, 255, 255, 0.25), transparent 18%),
-    radial-gradient(circle at 50% 80%, rgba(23, 32, 50, 0.12), transparent 36%);
-}
-
-.artboard-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 80%);
 }
 
 .device-stage {
@@ -423,6 +465,114 @@ h2 {
   place-items: center;
   perspective: 1800px;
   transform-style: preserve-3d;
+}
+
+.background-picker {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  pointer-events: auto;
+}
+
+.background-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.background-swatch {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.background-swatch-fill {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(232, 236, 244, 0.84));
+  overflow: hidden;
+  box-shadow:
+    0 10px 24px rgba(17, 26, 40, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transform: scale(1);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.background-swatch-label {
+  color: rgba(248, 250, 252, 0.82);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-align: center;
+  transition:
+    color 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.background-swatch-transparent .background-swatch-fill {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(233, 238, 246, 0.88)),
+    linear-gradient(45deg, rgba(168, 180, 198, 0.32) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(168, 180, 198, 0.32) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(168, 180, 198, 0.32) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(168, 180, 198, 0.32) 75%);
+  background-size:
+    100% 100%,
+    12px 12px,
+    12px 12px,
+    12px 12px,
+    12px 12px;
+  background-position:
+    0 0,
+    0 0,
+    0 6px,
+    6px -6px,
+    -6px 0;
+}
+
+.background-swatch-active {
+  transform: translateY(-2px);
+}
+
+.background-swatch-active .background-swatch-fill {
+  animation: swatch-select 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.94),
+    0 0 0 7px rgba(255, 255, 255, 0.16),
+    0 12px 26px rgba(17, 26, 40, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transform: scale(1.06);
+}
+
+.background-swatch-active .background-swatch-label {
+  color: rgba(255, 255, 255, 0.98);
+  transform: translateY(1px);
+}
+
+@keyframes swatch-select {
+  0% {
+    transform: scale(0.94);
+  }
+
+  60% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1.06);
+  }
 }
 
 .device-wrapper {
@@ -850,33 +1000,83 @@ h2 {
 }
 
 @media (max-width: 1180px) {
-  .app-shell {
-    grid-template-columns: 1fr;
+  .app-logo {
+    top: 18px;
+    left: 18px;
   }
 
-  .stage-panel {
-    min-height: 0;
+  .overlay-left {
+    top: 54px;
+    left: 18px;
+    bottom: 16px;
+    width: min(276px, calc(100vw - 36px));
   }
 
-  .stage-viewport {
-    min-height: 0;
+  .overlay-bottom {
+    bottom: 18px;
+    max-width: calc(100vw - 36px);
+  }
+
+}
+
+@media (max-width: 980px) {
+  .overlay-left {
+    width: min(276px, calc(100vw - 36px));
+  }
+
+  .overlay-bottom {
+    max-width: calc(100vw - 36px);
   }
 }
 
 @media (max-width: 760px) {
-  .app-shell {
-    padding: 16px;
-    gap: 16px;
+  .app-logo {
+    top: 16px;
+    left: 16px;
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
   }
 
-  .control-card,
-  .stage-panel {
-    padding: 18px;
-    border-radius: 24px;
+  .overlay-left {
+    top: 48px;
+    left: 16px;
+    bottom: 14px;
+    right: auto;
+    width: min(248px, calc(100vw - 32px));
   }
 
-  .panel-section {
-    padding: 16px;
+  .overlay-bottom {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
+    transform: none;
+  }
+
+  .floating-card {
+    padding: 13px;
+    border-radius: 18px;
+  }
+
+  .overlay-left-scroll {
+    gap: 12px;
+  }
+
+  .background-picker {
+    gap: 0;
+  }
+
+  .background-swatch {
+    width: 66px;
+  }
+
+  .background-swatch-fill {
+    width: 50px;
+    height: 50px;
+  }
+
+  .background-swatch-label {
+    font-size: 0.64rem;
   }
 
   .stage-viewport {
@@ -885,6 +1085,10 @@ h2 {
 
   .device-grid,
   .color-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .background-card-body {
     grid-template-columns: 1fr;
   }
 }

@@ -10,6 +10,13 @@ import { toPng } from "html-to-image";
 import { DEVICE_PRESETS, DeviceId, DevicePreset } from "./devicePresets";
 
 type BackgroundMode = "transparent" | "solid" | "gradient";
+type BackgroundPresetId =
+  | "transparent"
+  | "studio"
+  | "sunset"
+  | "ocean"
+  | "mint"
+  | "midnight";
 
 type DragTarget = "screen" | "device" | null;
 
@@ -22,6 +29,13 @@ interface Point3D {
   x: number;
   y: number;
   z: number;
+}
+
+interface ShellFace {
+  points3d: Point3D[];
+  points2d: Point2D[];
+  normal: Point3D;
+  visibility: number;
 }
 
 interface DragState {
@@ -38,11 +52,76 @@ interface DragState {
   rotateZ: number;
 }
 
+interface BackgroundPreset {
+  id: BackgroundPresetId;
+  label: string;
+  mode: "transparent" | "gradient";
+  preview: string;
+  colorA?: string;
+  colorB?: string;
+  angle?: number;
+}
+
 const ARTBOARD_WIDTH = 1200;
 const ARTBOARD_HEIGHT = 900;
 const EXPORT_PERSPECTIVE = 1800;
 const CANVAS_EXPORT_SCALE = 3;
 const FRONT_CAPTURE_SCALE = 4;
+
+const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  {
+    id: "transparent",
+    label: "Transparent",
+    mode: "transparent",
+    preview:
+      "linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(232,236,244,0.84) 100%)",
+  },
+  {
+    id: "studio",
+    label: "Studio",
+    mode: "gradient",
+    preview: "linear-gradient(132deg, #f6f1ea 0%, #b7d3ff 100%)",
+    colorA: "#f6f1ea",
+    colorB: "#b7d3ff",
+    angle: 132,
+  },
+  {
+    id: "sunset",
+    label: "Sunset",
+    mode: "gradient",
+    preview: "linear-gradient(145deg, #ffd7a8 0%, #ff8b7b 100%)",
+    colorA: "#ffd7a8",
+    colorB: "#ff8b7b",
+    angle: 145,
+  },
+  {
+    id: "ocean",
+    label: "Ocean",
+    mode: "gradient",
+    preview: "linear-gradient(140deg, #dff5ff 0%, #6d93ff 100%)",
+    colorA: "#dff5ff",
+    colorB: "#6d93ff",
+    angle: 140,
+  },
+  {
+    id: "mint",
+    label: "Mint",
+    mode: "gradient",
+    preview: "linear-gradient(140deg, #eef8d2 0%, #67d3c4 100%)",
+    colorA: "#eef8d2",
+    colorB: "#67d3c4",
+    angle: 140,
+  },
+  {
+    id: "midnight",
+    label: "Midnight",
+    mode: "gradient",
+    preview: "linear-gradient(145deg, #1c2440 0%, #6f88ff 100%)",
+    colorA: "#1c2440",
+    colorB: "#6f88ff",
+    angle: 145,
+  },
+];
 
 const formatRangeValue = (value: number, suffix = "") => {
   const roundedValue = Math.round(value);
@@ -251,6 +330,27 @@ const pathPolygon = (
 
 const averageZ = (points: Point3D[]) =>
   points.reduce((total, point) => total + point.z, 0) / points.length;
+
+const midpoint2D = (pointA: Point2D, pointB: Point2D): Point2D => ({
+  x: (pointA.x + pointB.x) / 2,
+  y: (pointA.y + pointB.y) / 2,
+});
+
+const getBounds2D = (points: Point2D[]) =>
+  points.reduce(
+    (bounds, point) => ({
+      minX: Math.min(bounds.minX, point.x),
+      maxX: Math.max(bounds.maxX, point.x),
+      minY: Math.min(bounds.minY, point.y),
+      maxY: Math.max(bounds.maxY, point.y),
+    }),
+    {
+      minX: Number.POSITIVE_INFINITY,
+      maxX: Number.NEGATIVE_INFINITY,
+      minY: Number.POSITIVE_INFINITY,
+      maxY: Number.NEGATIVE_INFINITY,
+    },
+  );
 
 const parseHexColor = (color: string) => {
   const value = color.replace("#", "");
@@ -609,10 +709,12 @@ function App() {
   const [deviceId, setDeviceId] = useState<DeviceId>("iphone");
   const [backgroundMode, setBackgroundMode] =
     useState<BackgroundMode>("gradient");
+  const [backgroundPresetId, setBackgroundPresetId] =
+    useState<BackgroundPresetId>("studio");
   const [backgroundColorA, setBackgroundColorA] = useState("#f6f1ea");
   const [backgroundColorB, setBackgroundColorB] = useState("#b7d3ff");
   const [backgroundAngle, setBackgroundAngle] = useState(132);
-  const [imageScale, setImageScale] = useState(1.06);
+  const [imageScale, setImageScale] = useState(1);
   const [imageX, setImageX] = useState(0);
   const [imageY, setImageY] = useState(0);
   const [deviceScale, setDeviceScale] = useState(1);
@@ -627,6 +729,7 @@ function App() {
 
   const device = DEVICE_PRESETS[deviceId];
   const artboardRef = useRef<HTMLDivElement | null>(null);
+  const leftScrollRef = useRef<HTMLDivElement | null>(null);
   const stageViewportRef = useRef<HTMLDivElement | null>(null);
   const dragState = useRef<DragState | null>(null);
 
@@ -662,6 +765,22 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!leftScrollRef.current) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      if (leftScrollRef.current) {
+        leftScrollRef.current.scrollTop = 15;
+      }
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
@@ -672,7 +791,7 @@ function App() {
     try {
       const nextImage = await readFileAsDataUrl(file);
       setUploadedImage(nextImage);
-      setImageScale(1.05);
+      setImageScale(1);
       setImageX(0);
       setImageY(0);
     } catch (error) {
@@ -684,7 +803,7 @@ function App() {
   };
 
   const resetImage = () => {
-    setImageScale(1.05);
+    setImageScale(1);
     setImageX(0);
     setImageY(0);
   };
@@ -696,6 +815,17 @@ function App() {
     setRotateX(10);
     setRotateY(-18);
     setRotateZ(-8);
+  };
+
+  const applyBackgroundPreset = (preset: BackgroundPreset) => {
+    setBackgroundPresetId(preset.id);
+    setBackgroundMode(preset.mode);
+
+    if (preset.mode === "gradient") {
+      setBackgroundColorA(preset.colorA ?? backgroundColorA);
+      setBackgroundColorB(preset.colorB ?? backgroundColorB);
+      setBackgroundAngle(preset.angle ?? backgroundAngle);
+    }
   };
 
   const beginDrag =
@@ -902,32 +1032,119 @@ function App() {
               backOutline2d[index],
             ],
             normal: rotatedNormal,
+            visibility: clamp((rotatedNormal.z + 0.22) / 1.22, 0, 1),
           };
         })
-        .filter((face): face is NonNullable<typeof face> => Boolean(face))
+        .filter((face): face is ShellFace => face !== null && face.normal.z > -0.22)
         .sort((faceA, faceB) => averageZ(faceA.points3d) - averageZ(faceB.points3d));
 
       shellFaces.forEach((face) => {
-        const highlightAlpha = clamp(0.05 + face.normal.z * 0.16, 0.04, 0.18);
-        const shadowAlpha = clamp(
-          0.06 + Math.max(face.normal.y, 0) * 0.08,
+        const frontEdgeMidpoint = midpoint2D(face.points2d[0], face.points2d[1]);
+        const backEdgeMidpoint = midpoint2D(face.points2d[3], face.points2d[2]);
+        const bounds = getBounds2D(face.points2d);
+        const frontLight = clamp(
+          0.08 +
+            face.visibility * 0.22 +
+            Math.max(-face.normal.x, 0) * 0.1 -
+            Math.max(face.normal.y, 0) * 0.04,
+          0.05,
+          0.26,
+        );
+        const backShadow = clamp(
+          0.12 +
+            Math.max(face.normal.x, 0) * 0.12 +
+            Math.max(face.normal.y, 0) * 0.08 +
+            (1 - face.normal.z) * 0.06,
+          0.1,
+          0.28,
+        );
+        const baseGradient = context.createLinearGradient(
+          frontEdgeMidpoint.x,
+          frontEdgeMidpoint.y,
+          backEdgeMidpoint.x,
+          backEdgeMidpoint.y,
+        );
+        baseGradient.addColorStop(0, shadeHexColor(palette.side, frontLight));
+        baseGradient.addColorStop(
+          0.45,
+          shadeHexColor(palette.side, clamp(frontLight * 0.2, 0.01, 0.06)),
+        );
+        baseGradient.addColorStop(1, shadeHexColor(palette.side, -backShadow));
+
+        const highlightAlpha = clamp(
+          0.05 +
+            face.visibility * 0.15 +
+            Math.max(-face.normal.x, 0) * 0.05,
           0.04,
-          0.14,
+          0.2,
+        );
+        const highlightGradient = context.createLinearGradient(
+          frontEdgeMidpoint.x,
+          frontEdgeMidpoint.y,
+          backEdgeMidpoint.x,
+          backEdgeMidpoint.y,
+        );
+        highlightGradient.addColorStop(0, `rgba(255, 255, 255, ${highlightAlpha})`);
+        highlightGradient.addColorStop(
+          0.28,
+          `rgba(255, 255, 255, ${highlightAlpha * 0.42})`,
+        );
+        highlightGradient.addColorStop(0.62, "rgba(255, 255, 255, 0)");
+
+        const shadowAlpha = clamp(
+          0.08 +
+            Math.max(face.normal.y, 0) * 0.08 +
+            Math.max(face.normal.x, 0) * 0.06 +
+            (1 - face.visibility) * 0.04,
+          0.07,
+          0.18,
+        );
+        const shadowGradient = context.createLinearGradient(
+          backEdgeMidpoint.x,
+          backEdgeMidpoint.y,
+          frontEdgeMidpoint.x,
+          frontEdgeMidpoint.y,
+        );
+        shadowGradient.addColorStop(0, `rgba(0, 0, 0, ${shadowAlpha})`);
+        shadowGradient.addColorStop(
+          0.34,
+          `rgba(0, 0, 0, ${shadowAlpha * 0.5})`,
+        );
+        shadowGradient.addColorStop(0.78, "rgba(0, 0, 0, 0)");
+
+        const ambientGradient = context.createLinearGradient(
+          0,
+          bounds.minY,
+          0,
+          bounds.maxY,
+        );
+        ambientGradient.addColorStop(0, "rgba(255, 255, 255, 0.06)");
+        ambientGradient.addColorStop(0.38, "rgba(255, 255, 255, 0)");
+        ambientGradient.addColorStop(
+          1,
+          `rgba(0, 0, 0, ${clamp(
+            0.03 +
+              Math.max(face.normal.y, 0) * 0.06 +
+              (1 - face.visibility) * 0.03,
+            0.03,
+            0.1,
+          )})`,
         );
 
         pathPolygon(context, face.points2d);
-        context.fillStyle = shadeHexColor(
-          palette.side,
-          clamp(face.normal.z * 0.28 - 0.08, -0.16, 0.18),
-        );
+        context.fillStyle = baseGradient;
         context.fill();
 
         pathPolygon(context, face.points2d);
-        context.fillStyle = `rgba(255, 255, 255, ${highlightAlpha})`;
+        context.fillStyle = highlightGradient;
         context.fill();
 
         pathPolygon(context, face.points2d);
-        context.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+        context.fillStyle = shadowGradient;
+        context.fill();
+
+        pathPolygon(context, face.points2d);
+        context.fillStyle = ambientGradient;
         context.fill();
       });
 
@@ -1024,21 +1241,31 @@ function App() {
   );
 
   return (
-    <div className="app-shell">
-      <aside className="control-card">
-        <div className="control-scroll">
-          <div className="panel-header">
-            <div>
-              <p className="eyebrow">Mockup Studio</p>
-              <h1>Device mockup generator</h1>
-            </div>
-            <p className="panel-copy">
-              Upload a screenshot, refine the composition, and export a crisp PNG
-              for product marketing or presentations.
-            </p>
-          </div>
+    <div
+      className="app-shell"
+      style={{
+        background:
+          backgroundMode === "transparent"
+            ? "linear-gradient(145deg, #0f1725 0%, #17263f 48%, #132035 100%)"
+            : artboardBackground,
+      }}
+    >
+      {backgroundMode !== "transparent" && (
+        <>
+          <div className="app-background-glow" />
+          <div className="app-background-grid" />
+        </>
+      )}
+      <div className="app-background-vignette" />
+      <div className="app-logo">mockup studio</div>
 
-          <section className="panel-section">
+      <div className="overlay-layer overlay-left">
+        <div ref={leftScrollRef} className="overlay-left-scroll">
+          <section className="floating-card">
+            <div className="section-title-row">
+              <h2>Assets</h2>
+              <span className="card-meta">{device.name}</span>
+            </div>
             <label className="upload-field">
               <span>Upload screen image</span>
               <input type="file" accept="image/*" onChange={handleUpload} />
@@ -1053,16 +1280,9 @@ function App() {
             </button>
           </section>
 
-          <section className="panel-section">
+          <section className="floating-card">
             <div className="section-title-row">
               <h2>Device</h2>
-              <button
-                className="ghost-button"
-                type="button"
-                onClick={resetDevice}
-              >
-                Reset
-              </button>
             </div>
             <div className="device-grid">
               {(Object.keys(DEVICE_PRESETS) as DeviceId[]).map((id) => (
@@ -1076,6 +1296,19 @@ function App() {
                   <span>{DEVICE_PRESETS[id].family}</span>
                 </button>
               ))}
+            </div>
+          </section>
+
+          <section className="floating-card">
+            <div className="section-title-row">
+              <h2>Mockup</h2>
+              <button
+                className="ghost-button"
+                type="button"
+                onClick={resetDevice}
+              >
+                Reset
+              </button>
             </div>
             <RangeField
               label="Tilt X"
@@ -1133,7 +1366,7 @@ function App() {
             />
           </section>
 
-          <section className="panel-section">
+          <section className="floating-card">
             <div className="section-title-row">
               <h2>Screen image</h2>
               <button
@@ -1175,137 +1408,92 @@ function App() {
               displayValue={`${Math.round(imageY)}px`}
             />
           </section>
-
-          <section className="panel-section">
-            <h2>Background</h2>
-            <div className="segmented-control">
-              {(["transparent", "solid", "gradient"] as BackgroundMode[]).map(
-                (mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={
-                      backgroundMode === mode
-                        ? "segment segment-active"
-                        : "segment"
-                    }
-                    onClick={() => setBackgroundMode(mode)}
-                  >
-                    {mode}
-                  </button>
-                ),
-              )}
-            </div>
-            {backgroundMode !== "transparent" && (
-              <div className="color-grid">
-                <label className="color-field">
-                  <span>Primary</span>
-                  <input
-                    type="color"
-                    value={backgroundColorA}
-                    onChange={(event) =>
-                      setBackgroundColorA(event.target.value)
-                    }
-                  />
-                </label>
-                {backgroundMode === "gradient" && (
-                  <label className="color-field">
-                    <span>Secondary</span>
-                    <input
-                      type="color"
-                      value={backgroundColorB}
-                      onChange={(event) =>
-                        setBackgroundColorB(event.target.value)
-                      }
-                    />
-                  </label>
-                )}
-              </div>
-            )}
-            {backgroundMode === "gradient" && (
-              <RangeField
-                label="Gradient angle"
-                min={0}
-                max={360}
-                step={1}
-                value={backgroundAngle}
-                onChange={setBackgroundAngle}
-                displayValue={`${backgroundAngle}°`}
-              />
-            )}
-          </section>
         </div>
-      </aside>
+      </div>
 
-      <main className="stage-panel">
-        <div className="stage-header">
-          <div>
-            <p className="eyebrow">Live preview</p>
-            <h2>{device.name}</h2>
-          </div>
-          <p className="stage-copy">
-            Drag anywhere in the preview to orbit the mockup. Position is
-            controlled with the sliders. Export preserves the active
-            composition at high resolution.
-          </p>
-        </div>
-
-        <div className="stage-shell">
+      <div className="stage-shell">
+        <div
+          ref={stageViewportRef}
+          className="stage-viewport stage-viewport-rotatable"
+          onPointerDown={beginDrag("device")}
+          onPointerMove={updateDrag}
+          onPointerUp={endDrag}
+        >
           <div
-            ref={stageViewportRef}
-            className="stage-viewport stage-viewport-rotatable"
-            onPointerDown={beginDrag("device")}
-            onPointerMove={updateDrag}
-            onPointerUp={endDrag}
+            className="preview-canvas"
+            style={{
+              width: ARTBOARD_WIDTH * previewScale,
+              height: ARTBOARD_HEIGHT * previewScale,
+            }}
           >
             <div
-              className="preview-canvas"
+              ref={artboardRef}
+              className="stage-artboard"
               style={{
-                width: ARTBOARD_WIDTH * previewScale,
-                height: ARTBOARD_HEIGHT * previewScale,
+                width: ARTBOARD_WIDTH,
+                height: ARTBOARD_HEIGHT,
+                transform: `scale(${previewScale})`,
+                transformOrigin: "top left",
               }}
             >
-              <div
-                ref={artboardRef}
-                className="artboard"
-                style={{
-                  width: ARTBOARD_WIDTH,
-                  height: ARTBOARD_HEIGHT,
-                  background: artboardBackground,
-                  transform: `scale(${previewScale})`,
-                  transformOrigin: "top left",
-                }}
-              >
-                {backgroundMode !== "transparent" && (
-                  <>
-                    <div className="artboard-glow" />
-                    <div className="artboard-grid" />
-                  </>
-                )}
-                <div className="device-stage">
-                  <MockupDevice
-                    device={device}
-                    imageScale={imageScale}
-                    imageX={imageX}
-                    imageY={imageY}
-                    uploadedImage={uploadedImage}
-                    deviceScale={deviceScale}
-                    deviceX={deviceX}
-                    deviceY={deviceY}
-                    rotateX={rotateX}
-                    rotateY={rotateY}
-                    rotateZ={rotateZ}
-                    onDevicePointerDown={beginDrag("device")}
-                    onScreenPointerDown={beginDrag("screen")}
-                    onPointerMove={updateDrag}
-                    onPointerUp={endDrag}
-                  />
-                </div>
+              <div className="device-stage">
+                <MockupDevice
+                  device={device}
+                  imageScale={imageScale}
+                  imageX={imageX}
+                  imageY={imageY}
+                  uploadedImage={uploadedImage}
+                  deviceScale={deviceScale}
+                  deviceX={deviceX}
+                  deviceY={deviceY}
+                  rotateX={rotateX}
+                  rotateY={rotateY}
+                  rotateZ={rotateZ}
+                  onDevicePointerDown={beginDrag("device")}
+                  onScreenPointerDown={beginDrag("screen")}
+                  onPointerMove={updateDrag}
+                  onPointerUp={endDrag}
+                />
               </div>
             </div>
           </div>
         </div>
-      </main>
+      </div>
+
+      <div className="overlay-layer overlay-bottom">
+        <section className="background-picker">
+          <div className="background-presets">
+            {BACKGROUND_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={`background-swatch ${
+                  backgroundPresetId === preset.id
+                    ? "background-swatch-active"
+                    : ""
+                } ${
+                  preset.mode === "transparent"
+                    ? "background-swatch-transparent"
+                    : ""
+                }`}
+                aria-label={preset.label}
+                title={preset.label}
+                onClick={() => applyBackgroundPreset(preset)}
+              >
+                <span
+                  className="background-swatch-fill"
+                  style={
+                    preset.mode === "gradient"
+                      ? { background: preset.preview }
+                      : undefined
+                  }
+                />
+                <span className="background-swatch-label">{preset.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

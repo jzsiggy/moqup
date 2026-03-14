@@ -1,4 +1,4 @@
-export type DeviceId = "iphone" | "android" | "tablet";
+export type DeviceId = "iphone" | "android";
 
 export interface DevicePreset {
   id: DeviceId;
@@ -119,34 +119,5 @@ export const DEVICE_PRESETS: Record<DeviceId, DevicePreset> = {
       { side: "right", top: 160, length: 58, thickness: 6, radius: 4 },
       { side: "right", top: 231, length: 42, thickness: 6, radius: 4 },
     ],
-  },
-  tablet: {
-    id: "tablet",
-    name: "Tablet Air",
-    family: "Tablet",
-    frameWidth: 760,
-    frameHeight: 552,
-    depth: 14,
-    borderRadius: 40,
-    framePadding: 18,
-    bezelColor: "linear-gradient(180deg, #202935 0%, #0d1015 100%)",
-    backColor: "linear-gradient(180deg, #313b47 0%, #161b23 100%)",
-    sideColor: "linear-gradient(180deg, #8b97aa 0%, #566173 55%, #aab5c6 100%)",
-    rimColor: "#748196",
-    glassTint: "linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 36%, rgba(255,255,255,0.1) 100%)",
-    accent: "#ffbc83",
-    shadowColor: "rgba(12, 15, 24, 0.48)",
-    cameraHole: {
-      size: 12,
-      top: 270,
-      left: 18,
-    },
-    screen: {
-      x: 34,
-      y: 26,
-      width: 692,
-      height: 500,
-      radius: 22,
-    },
   },
 };
