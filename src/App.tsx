@@ -1205,7 +1205,7 @@ function App() {
   );
 
   return (
-    <div
+    <main
       className="app-shell"
       style={{
         background:
@@ -1214,6 +1214,7 @@ function App() {
             : artboardBackground,
       }}
     >
+      <h1 className="sr-only">Mockup Studio — 3D Device Mockup Generator</h1>
       {backgroundMode !== "transparent" && (
         <>
           <div className="app-background-glow" />
@@ -1458,7 +1459,7 @@ function App() {
           </div>
         </section>
       </div>
-    </div>
+    </main>
   );
 }
 
