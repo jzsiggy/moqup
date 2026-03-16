@@ -938,42 +938,6 @@ function App() {
           deviceX,
           deviceY,
         );
-      const shadowCenterX = ARTBOARD_WIDTH / 2 + deviceX;
-      const shadowCenterY =
-        ARTBOARD_HEIGHT / 2 + deviceY + device.frameHeight * deviceScale * 0.44;
-      const shadowWidth =
-        device.frameWidth * deviceScale * (0.34 + Math.abs(rotateY) / 180);
-      const shadowHeight =
-        Math.max(device.frameWidth * 0.12, 36) *
-        deviceScale *
-        (1 + Math.abs(rotateX) / 90);
-      const shadowGradient = context.createRadialGradient(
-        shadowCenterX,
-        shadowCenterY,
-        0,
-        shadowCenterX,
-        shadowCenterY,
-        shadowWidth,
-      );
-
-      shadowGradient.addColorStop(0, "rgba(9, 14, 24, 0.26)");
-      shadowGradient.addColorStop(0.72, "rgba(9, 14, 24, 0.06)");
-      shadowGradient.addColorStop(1, "rgba(9, 14, 24, 0)");
-
-      context.save();
-      context.fillStyle = shadowGradient;
-      context.beginPath();
-      context.ellipse(
-        shadowCenterX,
-        shadowCenterY,
-        shadowWidth,
-        shadowHeight,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      context.fill();
-      context.restore();
 
       const frontOutline3d = outline.map((point) =>
         transformPoint({
